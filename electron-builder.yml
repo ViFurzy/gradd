@@ -2,14 +2,12 @@ appId: com.gradd.app
 productName: Gradd
 directories:
   buildResources: build
+# Allow list: anything not named here (plus production node_modules) stays out of the app,
+# so local working files can never end up in a published build.
 files:
-  - '!{dist,release}/**'
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/**
+  - resources/**
+  - package.json
 asarUnpack:
   - resources/**
 win:
