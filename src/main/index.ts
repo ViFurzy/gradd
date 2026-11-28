@@ -46,16 +46,19 @@ let isDev = false // set in app.whenReady
 app.setName('Gradd')
 app.setAppUserModelId('com.gradd.app')
 
-// Prevent multiple instances — if a second instance launches, focus the existing window.
+// Brings the window back from any state: minimised, hidden in the tray, or behind other windows.
+function showWindow(): void {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+// Prevent multiple instances — if a second instance launches, show the existing window.
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 if (!gotSingleInstanceLock) app.quit()
 
-app.on('second-instance', () => {
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
-  }
-})
+app.on('second-instance', showWindow)
 
 // Disable Chrome's autoplay user gesture requirement to allow web page notification sounds
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
@@ -963,7 +966,10 @@ function getOrCreateView(serviceId: string): WebContentsViewType | null {
       partition: `persist:service-${service.id}`,
       preload: join(__dirname, '../preload/service-bridge.cjs'),
       sandbox: true,
-      backgroundThrottling: false
+      backgroundThrottling: false,
+      // Default true steals keyboard focus whenever a background view loads or reloads
+      // (wake cycle, crash recovery, the page's own navigations). Focus is given in switch-service.
+      focusOnNavigation: false
     }
   })
 
@@ -1544,13 +1550,7 @@ function createTray(): void {
   // Scale down for tray icon display sizing if needed
   tray = new Tray(trayImg.resize({ width: 16, height: 16 }))
   tray.setToolTip('Gradd')
-
-  tray.on('double-click', () => {
-    if (mainWindow) {
-      mainWindow.show()
-      mainWindow.focus()
-    }
-  })
+  tray.on('double-click', showWindow)
 
   updateTrayMenu()
 }
@@ -1702,6 +1702,8 @@ app.whenReady().then(() => {
       view.setBounds(activeViewBounds())
       activeServiceId = id
       serviceLastActive.set(id, Date.now())
+      // Never pull focus from another app, or from the PIN lock screen
+      if (mainWindow.isFocused() && !appLocked) view.webContents.focus()
     }
   })
 
